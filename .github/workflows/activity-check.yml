@@ -1,0 +1,26 @@
+name: Supabase health check
+
+on:
+  schedule:
+    - cron: "0 2 * * *" # Daily 09:00 WIB
+  workflow_dispatch:
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Supabase REST API
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Missing Supabase URL or anon key"; exit 1
+          fi
+          code=$(curl -sS -o /tmp/response.txt -w "%{http_code}" \
+            "$SUPABASE_URL/rest/v1/" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+          echo "Supabase REST API HTTP status: $code"
+          cat /tmp/response.txt
+          test "$code" -ge 200 -a "$code" -lt 500
